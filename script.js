@@ -2,6 +2,7 @@
   "use strict";
 
   const FIXED_GOAL = 350;
+  const DEFAULT_DONATION_FLASH_MS = 1750;
 
   const state = {
     goal: FIXED_GOAL,
@@ -12,6 +13,8 @@
   };
 
   const el = {
+    barWrap: document.querySelector(".bar-wrap"),
+    lightningVideo: document.getElementById("donationLightning"),
     fill: document.getElementById("barFill"),
     currentAmount: document.getElementById("currentAmount"),
     targetAmount: document.getElementById("targetAmount"),
@@ -19,6 +22,26 @@
     percentLine: document.getElementById("percentLine"),
     amountsLine: document.getElementById("amountsLine"),
   };
+
+  let donationFlashTimer = null;
+  let donationFlashDurationMs = DEFAULT_DONATION_FLASH_MS;
+
+  function syncLightningDuration() {
+    if (!el.lightningVideo || !Number.isFinite(el.lightningVideo.duration)) {
+      return;
+    }
+    donationFlashDurationMs = Math.max(
+      250,
+      Math.round(el.lightningVideo.duration * 1000) + 80,
+    );
+  }
+
+  if (el.lightningVideo) {
+    el.lightningVideo.addEventListener("loadedmetadata", syncLightningDuration);
+    if (el.lightningVideo.readyState >= 1) {
+      syncLightningDuration();
+    }
+  }
 
   function setText(node, value) {
     if (node) node.textContent = value;
@@ -64,6 +87,34 @@
     setDisplay(el.amountsLine, state.showAmounts ? "" : "none");
   }
 
+  function triggerDonationFlash() {
+    if (!el.barWrap) {
+      return;
+    }
+
+    el.barWrap.classList.remove("donation-flash");
+    void el.barWrap.offsetWidth;
+    el.barWrap.classList.add("donation-flash");
+
+    if (el.lightningVideo) {
+      el.lightningVideo.pause();
+      el.lightningVideo.currentTime = 0;
+      const playPromise = el.lightningVideo.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(function () {
+          /* Lecture bloquee par le navigateur : on garde juste le fallback CSS. */
+        });
+      }
+    }
+
+    if (donationFlashTimer) {
+      clearTimeout(donationFlashTimer);
+    }
+    donationFlashTimer = setTimeout(function () {
+      el.barWrap.classList.remove("donation-flash");
+    }, donationFlashDurationMs);
+  }
+
   function setFromFields(fieldData) {
     if (!fieldData) {
       updateUi();
@@ -84,6 +135,7 @@
       return;
     }
     state.current = Math.min(state.current + amount, state.goal * 2);
+    triggerDonationFlash();
     updateUi();
   }
 
@@ -124,6 +176,15 @@
     location.protocol.indexOf("http") === 0 ||
     location.protocol === "file:"
   ) {
+    const isLocalPreviewHost =
+      location.protocol === "file:" ||
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1";
+
+    if (isLocalPreviewHost && document.body) {
+      document.body.classList.add("local-preview");
+    }
+
     setFromFields({
       startAmount: 0,
       currency: "EUR",
