@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Widget V4 – Energy Bar</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="v4-widget" id="goalWidget">
+      <!--
+        bar.png = l'image de la barre à placer dans ce même dossier V4.
+        Le remplissage (.bar-fill) s'overlay en mix-blend-mode:multiply
+        sur la zone blanche des cellules de l'image.
+        Ajuste les variables --cells-* dans style.css si le calage est décalé.
+      -->
+      <div class="bar-wrap">
+        <img
+          class="bar-img"
+          src="https://i.postimg.cc/tRx3mShd/BCO-67a15d9b-195f-42c8-a81b-d1ed4f112d74.png"
+          alt=""
+          draggable="false"
+        />
+
+        <!-- Zone de remplissage clippée sur les cellules de l'image -->
+        <div class="cells-clip">
+          <div class="bar-fill" id="barFill">
+            <div class="fill-sheen"></div>
+            <div class="fill-head"></div>
+          </div>
+        </div>
+
+        <!-- Montant affiché dans le panneau noir bas de l'image -->
+        <div class="bar-amounts" id="amountsLine">
+          <span id="currentAmount">0</span>
+          <span class="amounts-sep">/</span>
+          <span id="targetAmount">350</span>
+          <span class="amounts-currency" id="amountsCurrency">€</span>
+        </div>
+      </div>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>

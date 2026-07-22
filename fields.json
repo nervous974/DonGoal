@@ -1,0 +1,31 @@
+{
+  "startAmount": {
+    "type": "number",
+    "label": "Montant initial (EUR)",
+    "value": 0,
+    "min": 0
+  },
+  "currency": {
+    "type": "text",
+    "label": "Devise",
+    "value": "EUR"
+  },
+  "showPercent": {
+    "type": "dropdown",
+    "label": "Afficher pourcentage",
+    "value": "true",
+    "options": {
+      "Oui": "true",
+      "Non": "false"
+    }
+  },
+  "showAmounts": {
+    "type": "dropdown",
+    "label": "Afficher montants",
+    "value": "true",
+    "options": {
+      "Oui": "true",
+      "Non": "false"
+    }
+  }
+}

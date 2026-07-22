@@ -1,0 +1,296 @@
+@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Rajdhani:wght@600;700&display=swap");
+
+/* ═══════════════════════════════════════════════════════
+   WIDGET V4 – Energy Bar (image réelle bar.png)
+
+   Il y a DEUX réglages distincts dans :root ci-dessous :
+
+   1) DÉBUT / FIN DU REMPLISSAGE (horizontal)
+      où la première cellule commence et la dernière se termine
+      --fill-left  : décalage depuis la GAUCHE  (ex: 8% ou 80px)
+      --fill-right : décalage depuis la DROITE  (ex: 8% ou 80px)
+
+   2) ROGNAGE VERTICAL (haut/bas)
+      évite que la couleur déborde sur le cadre ou le panneau noir
+      --trim-top    : rogne depuis le HAUT  (ex: 11% ou 50px)
+      --trim-bottom : rogne depuis le BAS   (ex: 30% ou 120px)
+═══════════════════════════════════════════════════════ */
+:root {
+  /* ─── 1) DÉBUT / FIN DU REMPLISSAGE ───────────────────────────────────
+     Le remplissage part de --fill-left et s'arrête à --fill-right.
+     Augmente si la couleur empiète sur un embout, diminue sinon. */
+  --fill-left: 11%;
+  --fill-right: 8%;
+
+  /* ─── 2) ROGNAGE VERTICAL (haut / bas) ────────────────────────────
+     Découpe la hauteur visible de la couleur.
+     Augmente si la couleur sort par le haut ou empiète sur le panneau noir. */
+  --trim-top: 40%;
+  --trim-bottom: 45%;
+
+  /* ─── 3) POSITION DU TEXTE (panneau noir bas) ──────────────────────
+     Centre le texte sur le bandeau noir de l'image.
+     --text-bottom : distance depuis le bas de l'image  (ex: 4% ou 20px)
+     --text-left   : décalage horizontal si besoin de recentrer */
+  --text-bottom: 41%;
+  --text-left: 0%;
+
+  --frame-col: #0c0c0c;
+}
+
+/* ── Reset ── */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: "Rajdhani", sans-serif;
+}
+
+/* ── Widget wrapper ── */
+.v4-widget {
+  width: min(960px, 96vw);
+  margin: 0 auto;
+  padding: 18px 0 14px;
+}
+
+/* ════════════════════════════════════════
+   BARRE — conteneur image + overlay fill
+════════════════════════════════════════ */
+.bar-wrap {
+  position: relative;
+  line-height: 0;
+}
+
+/* L'image est AU-DESSUS et sert de masque :
+   le cadre opaque cache le fill, les cellules transparentes le laissent passer */
+.bar-img {
+  position: relative;
+  z-index: 1; /* devant le fill */
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ════════════════════════════════════════
+   MONTANT — affiché dans le panneau noir bas
+   Position réglable via --text-bottom et --text-left
+════════════════════════════════════════ */
+.bar-amounts {
+  position: absolute;
+  z-index: 2; /* au-dessus de l'image */
+  bottom: var(--text-bottom);
+  left: calc(var(--fill-left) + var(--text-left));
+  right: var(--fill-right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-family: "Bangers", cursive;
+  font-size: clamp(0.85rem, 2.2vw, 1.3rem);
+  letter-spacing: 1px;
+  color: #e8e8e8;
+  text-shadow:
+    0 0 6px rgba(255, 200, 50, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  user-select: none;
+}
+
+.amounts-sep {
+  color: #aaa;
+  margin: 0 0.1em;
+}
+
+.amounts-currency {
+  color: #ffcc2f;
+}
+
+/* ════════════════════════════════════════
+   CLIP — positionné exactement sur les cellules
+   left/right  → début/fin du remplissage (--fill-*)
+   clip-path   → rognage vertical haut/bas (--trim-*)
+════════════════════════════════════════ */
+.cells-clip {
+  position: absolute;
+  left: var(--fill-left); /* début de la 1ère cellule */
+  right: var(--fill-right); /* fin  de la dernière cellule */
+  top: 0;
+  bottom: 0;
+  z-index: 0; /* derrière l'image */
+  /* rognage vertical pour exclure le cadre haut et le panneau bas */
+  clip-path: inset(var(--trim-top) 0 var(--trim-bottom) 0 round 2px);
+  pointer-events: none;
+}
+
+/* ════════════════════════════════════════
+   REMPLISSAGE
+   mix-blend-mode: multiply
+   → sur cellules blanches  = couleur pleine
+   → sur cadre sombre       = quasi invisible
+   width 0→100% pilotée par script.js
+════════════════════════════════════════ */
+.bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  min-width: 0;
+  max-width: 100%;
+  background: linear-gradient(
+    90deg,
+    #38b6ff 0%,
+    #55e4ff 20%,
+    #ffe840 52%,
+    #ff9e00 78%,
+    #ff5500 100%
+  );
+  /* plus de mix-blend-mode : l'image fait elle-même le masque */
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.2, 1);
+}
+
+.bar-fill.has-energy {
+  /* minimum = ~1 cellule visible */
+  min-width: 3%;
+}
+
+/* Reflet haut animé sur le remplissage */
+.fill-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.05) 38%,
+    rgba(0, 0, 0, 0.04) 68%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  pointer-events: none;
+}
+
+/* Aura lumineuse en tête de barre */
+.fill-head {
+  position: absolute;
+  top: -10px;
+  right: -20px;
+  bottom: -10px;
+  width: 40px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 50%,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 230, 130, 0.6) 28%,
+    rgba(255, 160, 0, 0.22) 55%,
+    transparent 72%
+  );
+  filter: blur(5px);
+  mix-blend-mode: screen;
+  animation: headPulse 0.85s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.bar-fill:not(.has-energy) .fill-head {
+  display: none;
+}
+
+/* Effet flash quand objectif atteint */
+.bar-fill.goal-reached {
+  animation: goalFlash 0.55s ease-in-out infinite alternate;
+}
+
+/* ════════════════════════════════════════
+   HUD — footer montants / pourcentage
+════════════════════════════════════════ */
+.hud {
+  position: relative;
+  margin: 10px auto 0;
+  width: fit-content;
+  min-width: 300px;
+  padding: 10px 30px 13px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(30, 34, 48, 0.97),
+    rgba(12, 14, 20, 0.97)
+  );
+  border: 3px solid var(--frame-col);
+  border-top: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 10px 24px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.amounts {
+  font-family: "Bangers", cursive;
+  font-size: clamp(2rem, 5.5vw, 3rem);
+  line-height: 1;
+  letter-spacing: 1.2px;
+  color: #fff2b0;
+  text-shadow:
+    0 0 8px rgba(255, 255, 255, 0.35),
+    0 0 20px rgba(255, 183, 0, 0.42),
+    2px 3px 0 rgba(120, 35, 0, 0.8);
+}
+
+.sep {
+  color: #fff;
+  margin: 0 8px;
+}
+
+.percent {
+  position: absolute;
+  right: 10px;
+  top: -18px;
+  min-width: 62px;
+  padding: 5px 10px;
+  border-radius: 11px;
+  border: 3px solid var(--frame-col);
+  background: linear-gradient(180deg, #fff6c3, #ffbb2f 38%, #f47d18 100%);
+  color: #16130f;
+  font-family: "Bangers", cursive;
+  font-size: 1.05rem;
+  letter-spacing: 0.8px;
+  text-align: center;
+}
+
+/* ── Keyframes ── */
+@keyframes headPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scaleX(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.1);
+  }
+}
+
+@keyframes goalFlash {
+  from {
+    filter: brightness(1) saturate(1);
+  }
+  to {
+    filter: brightness(1.3) saturate(1.4);
+  }
+}
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+  .amounts {
+    font-size: 1.6rem;
+  }
+}
